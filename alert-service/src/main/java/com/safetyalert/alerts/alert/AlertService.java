@@ -1,8 +1,10 @@
 package com.safetyalert.alerts.alert;
 
+import com.safetyalert.alerts.event.AlertEvent;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -19,14 +21,18 @@ class AlertService {
     }
 
     private final AlertRepository alerts;
+    private final ApplicationEventPublisher events;
 
-    AlertService(AlertRepository alerts) {
+    AlertService(AlertRepository alerts, ApplicationEventPublisher events) {
         this.alerts = alerts;
+        this.events = events;
     }
 
     @Transactional
     Alert report(Alert alert) {
-        return alerts.save(alert);
+        Alert saved = alerts.save(alert);
+        events.publishEvent(AlertEvent.from(saved));
+        return saved;
     }
 
     List<Alert> reportedBy(UUID reporterId) {
@@ -51,6 +57,7 @@ class AlertService {
     Alert acknowledge(UUID id, UUID responderId) {
         Alert alert = getForChange(id, AlertStatus.OPEN);
         alert.acknowledge(responderId);
+        events.publishEvent(AlertEvent.from(alert));
         return alert;
     }
 
@@ -58,6 +65,7 @@ class AlertService {
     Alert resolve(UUID id) {
         Alert alert = getForChange(id, AlertStatus.ACKNOWLEDGED);
         alert.resolve();
+        events.publishEvent(AlertEvent.from(alert));
         return alert;
     }
 
