@@ -1,0 +1,26 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: alert-service
+  config:
+    # Optional: the service still starts when the config server is not running.
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${ALERT_DB_URL:jdbc:postgresql://localhost:5433/alert_db}
+    username: ${ALERT_DB_USERNAME:alert_service}
+    password: ${ALERT_DB_PASSWORD:alert_service}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+          issuer-uri: safety-alert-platform
+          # The "role" claim, for example RESPONDER, becomes ROLE_RESPONDER.
+          authorities-claim-name: role
+          authority-prefix: ROLE_
