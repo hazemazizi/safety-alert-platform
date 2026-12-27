@@ -1,0 +1,24 @@
+# SafetyAlert
+
+People report emergencies (fire, medical, accident, threat) with their location. Responders see open alerts
+near them, acknowledge them and resolve them. A dashboard shows counts, trends and response times.
+
+Work in progress: only `user-service` (accounts, login, roles, emergency contacts) exists so far.
+See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for what is done.
+
+## Requirements
+Windows, JDK 25 and PostgreSQL 18. If PostgreSQL is not in its default folder, set `PG_BIN` to its `bin` folder.
+
+## Start
+```powershell
+scripts\db.ps1 start            # private PostgreSQL on port 5433, data in .data\
+scripts\run.ps1 user-service    # http://localhost:8081
+scripts\db.ps1 stop
+```
+
+To create the first administrator, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before starting user-service.
+
+## Test
+```powershell
+scripts\test.ps1                # starts its own temporary PostgreSQL
+```

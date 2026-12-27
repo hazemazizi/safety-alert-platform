@@ -1,0 +1,11 @@
+target/
+.data/
+.idea/
+.vscode/
+*.iml
+*.log
+.env
+.github/modernize/
+*.pem
+node_modules/
+dist/
