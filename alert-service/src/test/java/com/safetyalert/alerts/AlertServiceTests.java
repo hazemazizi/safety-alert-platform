@@ -4,22 +4,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.jayway.jsonpath.JsonPath;
-import com.safetyalert.alerts.alert.AlertStatus;
-import com.safetyalert.alerts.event.AlertEvent;
+import com.safetyalert.alerts.event.OutboxPublisher;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.amqp.AmqpConnectException;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,7 +43,9 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @SpringBootTest(properties = {
         // Tests run on their own, even if a config server or registry happens to be running.
         "spring.cloud.config.enabled=false",
-        "eureka.client.enabled=false"
+        "eureka.client.enabled=false",
+        // The tests run the publisher themselves.
+        "app.outbox.interval=1h"
 })
 @AutoConfigureMockMvc
 class AlertServiceTests {
@@ -69,6 +76,9 @@ class AlertServiceTests {
 
     @Autowired
     MockMvcTester mvc;
+
+    @Autowired
+    OutboxPublisher outbox;
 
     @MockitoBean
     RabbitTemplate rabbit;
@@ -109,33 +119,55 @@ class AlertServiceTests {
     }
 
     @Test
-    void publishesAnEventForEachChangeButNotForRejectedOnes() {
+    void publishesAnEventForEachChangeInOrderButNotForRejectedOnes() {
+        rabbitIsUp();
         String citizen = newUser("CITIZEN");
         String responder = newUser("RESPONDER");
         String id = read(report(citizen, 10, 10), "$.id");
         call(HttpMethod.POST, "/api/alerts/" + id + "/resolve", responder, null);
         call(HttpMethod.POST, "/api/alerts/" + id + "/acknowledge", responder, null);
         call(HttpMethod.POST, "/api/alerts/" + id + "/resolve", responder, null);
+        outbox.publishWaiting();
 
-        AlertEvent created = publishedEvent("alert.created");
-        assertThat(created.alertId()).hasToString(id);
-        assertThat(created.status()).isEqualTo(AlertStatus.OPEN);
-        assertThat(created.reporterId()).hasToString(idOf(citizen));
-        assertThat(created.responderId()).isNull();
-        AlertEvent acknowledged = publishedEvent("alert.acknowledged");
-        assertThat(acknowledged.responderId()).hasToString(idOf(responder));
-        assertThat(acknowledged.occurredAt()).isAfter(created.occurredAt());
-        assertThat(publishedEvent("alert.resolved").occurredAt()).isAfter(acknowledged.occurredAt());
-        verify(rabbit, times(3)).convertAndSend(anyString(), anyString(), any(Object.class));
+        List<Sent> events = eventsAbout(id);
+        assertThat(events).extracting(Sent::routingKey)
+                .containsExactly("alert.created", "alert.acknowledged", "alert.resolved");
+        assertThat(events).extracting(Sent::messageId).doesNotHaveDuplicates().doesNotContainNull();
+        assertThat(events.get(0).json()).contains(
+                "\"type\":\"FIRE\"", "\"severity\":\"HIGH\"", "\"status\":\"OPEN\"", "\"lat\":10.0", "\"lng\":10.0",
+                "\"reporterId\":\"" + idOf(citizen) + "\"", "\"responderId\":null");
+        assertThat(events.get(1).json()).contains("\"responderId\":\"" + idOf(responder) + "\"");
+        List<Instant> times = events.stream()
+                .map(event -> Instant.parse(JsonPath.<String>read(event.json(), "$.occurredAt"))).toList();
+        assertThat(times).isSorted();
     }
 
     @Test
-    void savesTheAlertEvenWhenRabbitIsDown() {
-        doThrow(new AmqpConnectException(new IOException("down")))
-                .when(rabbit).convertAndSend(anyString(), anyString(), any(Object.class));
-        String citizen = newUser("CITIZEN");
-        assertThat(report(citizen, 10, 10)).hasStatus(201);
-        assertThat(this.<List<Object>>read(call(HttpMethod.GET, "/api/alerts/mine", citizen, null), "$")).hasSize(1);
+    void deliversTheEventOnceWhenRabbitComesBack() {
+        rabbitIsDown();
+        MvcTestResult reported = report(newUser("CITIZEN"), 10, 10);
+        assertThat(reported).hasStatus(201);
+        String id = read(reported, "$.id");
+        outbox.publishWaiting();
+        outbox.publishWaiting();
+
+        clearInvocations(rabbit);
+        rabbitIsUp();
+        outbox.publishWaiting();
+        outbox.publishWaiting();
+        assertThat(eventsAbout(id)).extracting(Sent::routingKey).containsExactly("alert.created");
+    }
+
+    @Test
+    void sendsAgainWhenRabbitDoesNotConfirm() {
+        rabbitAnswers(false);
+        String id = read(report(newUser("CITIZEN"), 10, 10), "$.id");
+        outbox.publishWaiting();
+
+        clearInvocations(rabbit);
+        rabbitIsUp();
+        outbox.publishWaiting();
+        assertThat(eventsAbout(id)).hasSize(1);
     }
 
     @Test
@@ -212,10 +244,36 @@ class AlertServiceTests {
         }
     }
 
-    private AlertEvent publishedEvent(String routingKey) {
-        ArgumentCaptor<Object> event = ArgumentCaptor.forClass(Object.class);
-        verify(rabbit).convertAndSend(eq("safetyalert.events"), eq(routingKey), event.capture());
-        return (AlertEvent) event.getValue();
+    private record Sent(String routingKey, String messageId, String json) {
+    }
+
+    private void rabbitIsUp() {
+        rabbitAnswers(true);
+    }
+
+    private void rabbitAnswers(boolean ack) {
+        doAnswer(call -> call.<CorrelationData>getArgument(3).getFuture()
+                .complete(new CorrelationData.Confirm(ack, null)))
+                .when(rabbit).send(anyString(), anyString(), any(Message.class), any(CorrelationData.class));
+    }
+
+    private void rabbitIsDown() {
+        doThrow(new AmqpConnectException(new IOException("down")))
+                .when(rabbit).send(anyString(), anyString(), any(Message.class), any(CorrelationData.class));
+    }
+
+    /** Tests share one database, so events of other tests may be sent too: keep only this alert's. */
+    private List<Sent> eventsAbout(String alertId) {
+        ArgumentCaptor<String> keys = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Message> messages = ArgumentCaptor.forClass(Message.class);
+        verify(rabbit, atLeastOnce()).send(eq("safetyalert.events"), keys.capture(), messages.capture(),
+                any(CorrelationData.class));
+        return IntStream.range(0, keys.getAllValues().size())
+                .mapToObj(i -> new Sent(keys.getAllValues().get(i),
+                        messages.getAllValues().get(i).getMessageProperties().getMessageId(),
+                        new String(messages.getAllValues().get(i).getBody(), StandardCharsets.UTF_8)))
+                .filter(sent -> sent.json().contains(alertId))
+                .toList();
     }
 
     private static String newUser(String role) {

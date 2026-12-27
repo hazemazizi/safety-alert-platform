@@ -19,8 +19,9 @@ spring:
     host: ${RABBITMQ_HOST:localhost}
     username: ${RABBITMQ_USERNAME:guest}
     password: ${RABBITMQ_PASSWORD:guest}
-    # A report must not wait long when RabbitMQ is down.
     connection-timeout: 2s
+    # RabbitMQ confirms each event it has stored; only then is it marked sent.
+    publisher-confirm-type: correlated
   security:
     oauth2:
       resourceserver:
@@ -30,3 +31,8 @@ spring:
           # The "role" claim, for example RESPONDER, becomes ROLE_RESPONDER.
           authorities-claim-name: role
           authority-prefix: ROLE_
+
+app:
+  outbox:
+    # How often waiting events are sent, or tried again.
+    interval: 1s
