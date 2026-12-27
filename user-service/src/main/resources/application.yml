@@ -16,6 +16,12 @@ spring:
     hibernate:
       ddl-auto: validate
 
+eureka:
+  instance:
+    # Kept here, not in the config server: without it the service registers under this computer's
+    # network name, which the gateway may not be able to resolve.
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+
 app:
   jwt:
     issuer: safety-alert-platform

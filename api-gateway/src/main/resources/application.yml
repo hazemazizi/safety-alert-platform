@@ -34,6 +34,12 @@ spring:
               predicates:
                 - Path=/api/analytics/**
 
+eureka:
+  instance:
+    # Kept here, not in the config server: without it the service registers under this computer's
+    # network name, which the gateway may not be able to resolve.
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}

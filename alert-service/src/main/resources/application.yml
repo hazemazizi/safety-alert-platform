@@ -32,6 +32,12 @@ spring:
           authorities-claim-name: role
           authority-prefix: ROLE_
 
+eureka:
+  instance:
+    # Kept here, not in the config server: without it the service registers under this computer's
+    # network name, which the gateway may not be able to resolve.
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+
 app:
   outbox:
     # How often waiting events are sent, or tried again.
