@@ -4,20 +4,23 @@ People report emergencies (fire, medical, accident, threat) with their location.
 near them, acknowledge them and resolve them. A dashboard shows counts, trends and response times.
 
 Work in progress: `discovery-service` (Eureka registry), `config-service` (shared settings),
-`api-gateway` (single entry point, token check) and `user-service` (accounts, login, roles, emergency
-contacts) exist so far.
+`api-gateway` (single entry point, token check), `user-service` (accounts, login, roles, emergency contacts)
+and `alert-service` (report, find nearby, acknowledge and resolve alerts) exist so far.
 See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for what is done.
 
 ## Requirements
-Windows, JDK 25 and PostgreSQL 18. If PostgreSQL is not in its default folder, set `PG_BIN` to its `bin` folder.
+Windows, JDK 25, PostgreSQL 18 and Docker Desktop (for RabbitMQ). If PostgreSQL is not in its default folder, set `PG_BIN` to its `bin` folder.
 
 ## Start
 ```powershell
 scripts\db.ps1 start            # private PostgreSQL on port 5433, data in .data\
+scripts\rabbitmq.ps1 start          # needs Docker Desktop; http://localhost:15672, guest / guest
 scripts\run.ps1 discovery-service   # http://localhost:8761 (run each service in its own terminal)
 scripts\run.ps1 config-service      # http://localhost:8888
 scripts\run.ps1 user-service    # http://localhost:8081
+scripts\run.ps1 alert-service       # http://localhost:8082
 scripts\run.ps1 api-gateway         # http://localhost:8080, the entry point for clients
+scripts\rabbitmq.ps1 stop
 scripts\db.ps1 stop
 ```
 

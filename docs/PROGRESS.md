@@ -46,3 +46,24 @@ Checked, with the gateway on port 8090 because another program (EDB PEM's web se
 - `/api/alerts/mine` answers 503 until alert-service exists.
 - Private memory at idle: gateway 255 MB; the four services together about 1,055 MB.
 - `scripts\test.ps1`: 16 tests run (11 user-service, 5 gateway), 0 failures.
+
+## Step 4: alert-service
+Done:
+- New `alert-service` module (port 8082, database `alert_db`): report, mine, nearby, acknowledge, resolve, list.
+  Nearby uses a bounding box in SQL, then the haversine formula. Invalid transitions return 409.
+- Transactional outbox: the event is saved in the same transaction as the alert. A job sends waiting events every
+  second, in order, and marks each one sent after RabbitMQ confirms it. No event is lost when RabbitMQ is down.
+  Delivery is "at least once": after a crash at the wrong moment an event can be sent again with the same message
+  id, so analytics-service must ignore ids it has already handled.
+- `scripts\rabbitmq.ps1` runs RabbitMQ in Docker, limited to 384 MB.
+- Fixed: without the config server, services registered in Eureka under the computer's network name, which the
+  gateway could not resolve. The host name is now set in each service's own `application.yml`.
+
+Checked, through the gateway on port 8080:
+- Citizen reports (201); responder finds it nearby, acknowledges and resolves it (200); a citizen gets 403 on
+  acknowledge. RabbitMQ received created, acknowledged and resolved, in that order.
+- With RabbitMQ stopped, a report still returns 201. After RabbitMQ came back, its event arrived once.
+- Health: 503 from user-service is normal for about half a second at startup, while it creates the first
+  administrator. 503 from alert-service means that RabbitMQ is down.
+- Private memory at idle: alert-service 323 MB. RabbitMQ uses about 115 MB.
+- `scripts\test.ps1`: 26 tests run (11 user-service, 5 gateway, 10 alert-service), 0 failures.
