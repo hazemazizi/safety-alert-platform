@@ -43,7 +43,7 @@ if (-not $running) {
 }
 
 # One database and one login per service: no service can read another's data.
-foreach ($service in 'user') {
+foreach ($service in 'user', 'alert') {
     $psql = @('-h', 'localhost', '-p', $Port, '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qtA')
     $exists = & "$bin\psql.exe" @psql -c "SELECT 1 FROM pg_database WHERE datname = '${service}_db'"
     if ($LASTEXITCODE -ne 0) { throw 'Could not query the database.' }
