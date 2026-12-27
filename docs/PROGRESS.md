@@ -67,3 +67,7 @@ Checked, through the gateway on port 8080:
   administrator. 503 from alert-service means that RabbitMQ is down.
 - Private memory at idle: alert-service 323 MB. RabbitMQ uses about 115 MB.
 - `scripts\test.ps1`: 26 tests run (11 user-service, 5 gateway, 10 alert-service), 0 failures.
+
+Open point for Step 6:
+- alert-service uses 323 MB, which is above the planned 320 MB Docker limit per service. Step 6 must either reduce
+  the memory use or raise the limit. The WSL memory cap (`.wslconfig`, 2 GB for now) goes up to 3 GB at Step 6.
