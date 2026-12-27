@@ -1,0 +1,10 @@
+# Tuning only: the routes and the token check stay in api-gateway's own application.yml.
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            # Answer with an error instead of waiting forever for a service that is stuck.
+            connect-timeout: 2000
+            response-timeout: 10s
