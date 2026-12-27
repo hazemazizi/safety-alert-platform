@@ -3,8 +3,9 @@
 People report emergencies (fire, medical, accident, threat) with their location. Responders see open alerts
 near them, acknowledge them and resolve them. A dashboard shows counts, trends and response times.
 
-Work in progress: `discovery-service` (Eureka registry), `config-service` (shared settings) and
-`user-service` (accounts, login, roles, emergency contacts) exist so far.
+Work in progress: `discovery-service` (Eureka registry), `config-service` (shared settings),
+`api-gateway` (single entry point, token check) and `user-service` (accounts, login, roles, emergency
+contacts) exist so far.
 See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for what is done.
 
 ## Requirements
@@ -16,8 +17,12 @@ scripts\db.ps1 start            # private PostgreSQL on port 5433, data in .data
 scripts\run.ps1 discovery-service   # http://localhost:8761 (run each service in its own terminal)
 scripts\run.ps1 config-service      # http://localhost:8888
 scripts\run.ps1 user-service    # http://localhost:8081
+scripts\run.ps1 api-gateway         # http://localhost:8080, the entry point for clients
 scripts\db.ps1 stop
 ```
+
+If another program already uses port 8080, set another one for that terminal first:
+`$env:SERVER_PORT = 8090`, then start api-gateway.
 
 To create the first administrator, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before starting user-service.
 

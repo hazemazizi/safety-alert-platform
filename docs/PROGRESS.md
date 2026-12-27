@@ -31,3 +31,18 @@ Checked:
 - Register, login and `/api/users/me` work on the running service.
 - Private memory at idle: discovery 245 MB, config 238 MB, user-service 313 MB.
 - `scripts\test.ps1`: 11 tests run, 0 failures.
+
+## Step 3: api-gateway
+Done:
+- New `api-gateway` module (port 8080): routes to user-service, alert-service and analytics-service through Eureka.
+- Every route needs a valid token except register, login, the public key and health. The gateway checks the
+  signature (public key from user-service), expiry and issuer; services still check roles themselves.
+- CORS for `http://localhost:4200` and `http://localhost:3000`. No `/api/contacts` route: contacts are under
+  `/api/users/me/contacts`.
+
+Checked, with the gateway on port 8090 because another program (EDB PEM's web server) was using 8080:
+- Register (201) and login work through the gateway.
+- `/api/users/me`: 401 without a token, 200 with it, 401 with a tampered one. A citizen listing users gets 403.
+- `/api/alerts/mine` answers 503 until alert-service exists.
+- Private memory at idle: gateway 255 MB; the four services together about 1,055 MB.
+- `scripts\test.ps1`: 16 tests run (11 user-service, 5 gateway), 0 failures.
