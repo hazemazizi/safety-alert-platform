@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  config:
+    # Optional: the service still starts when the config server is not running.
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The public key is fetched from user-service; the gateway holds no secret.
+          jwk-set-uri: ${JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+          issuer-uri: safety-alert-platform
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # lb:// looks the service up in Eureka by name.
+          routes:
+            - id: user-service
+              uri: lb://user-service
+              predicates:
+                # Emergency contacts are under /api/users/me/contacts.
+                - Path=/api/auth/**,/api/users/**,/.well-known/jwks.json
+            - id: alert-service
+              uri: lb://alert-service
+              predicates:
+                - Path=/api/alerts/**
+            - id: analytics-service
+              uri: lb://analytics-service
+              predicates:
+                - Path=/api/analytics/**
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}
