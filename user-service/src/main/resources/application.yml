@@ -1,18 +1,16 @@
 server:
   port: 8081
-  tomcat:
-    threads:
-      max: 20
 
 spring:
   application:
     name: user-service
+  config:
+    # Optional: the service still starts when the config server is not running.
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   datasource:
     url: ${USER_DB_URL:jdbc:postgresql://localhost:5433/user_db}
     username: ${USER_DB_USERNAME:user_service}
     password: ${USER_DB_PASSWORD:user_service}
-    hikari:
-      maximum-pool-size: 5
   jpa:
     open-in-view: false
     hibernate:

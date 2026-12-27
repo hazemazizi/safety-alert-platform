@@ -1,0 +1,19 @@
+# Shared by every service that reads its settings from the config server.
+# Never put passwords or keys here: these files are served as they are.
+server:
+  tomcat:
+    threads:
+      max: 20
+
+eureka:
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

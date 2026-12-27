@@ -18,3 +18,16 @@ Checked:
 - `scripts\run.ps1 discovery-service`: http://localhost:8761 returns the Eureka page, health is `UP`, no apps registered.
 - About 250 MB of private memory at idle (heap limit 160 MB).
 - `scripts\test.ps1`: 11 tests run, 0 failures.
+
+## Step 2: config-service
+Done:
+- New `config-service` module (port 8888, `native` profile) serving `resources/configs/`; registers with Eureka.
+- user-service is a config client and a Eureka client. Moved out of its own `application.yml`: Tomcat threads and
+  the connection pool size. What it needs to start stays local, so it runs and is tested without the config server.
+
+Checked:
+- `curl http://localhost:8888/user-service/default` returns both config files.
+- config-service and user-service show as `UP` in Eureka; user-service fetched its settings from the config server.
+- Register, login and `/api/users/me` work on the running service.
+- Private memory at idle: discovery 245 MB, config 238 MB, user-service 313 MB.
+- `scripts\test.ps1`: 11 tests run, 0 failures.

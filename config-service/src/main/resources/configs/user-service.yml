@@ -1,0 +1,6 @@
+# Tuning only. Whatever user-service needs in order to start stays in its own application.yml,
+# so that it still runs, and its tests still pass, without the config server.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 5

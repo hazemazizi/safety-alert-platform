@@ -22,7 +22,10 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 @SpringBootTest(properties = {
         "app.jwt.private-key-path=target/test-jwt-private.pem",
         "app.admin.email=admin@example.com",
-        "app.admin.password=admin-password"
+        "app.admin.password=admin-password",
+        // Tests run on their own, even if a config server or registry happens to be running.
+        "spring.cloud.config.enabled=false",
+        "eureka.client.enabled=false"
 })
 @AutoConfigureMockMvc
 class UserServiceTests {
