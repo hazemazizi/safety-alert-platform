@@ -3,7 +3,8 @@
 People report emergencies (fire, medical, accident, threat) with their location. Responders see open alerts
 near them, acknowledge them and resolve them. A dashboard shows counts, trends and response times.
 
-Work in progress: only `user-service` (accounts, login, roles, emergency contacts) exists so far.
+Work in progress: `discovery-service` (Eureka registry) and `user-service` (accounts, login, roles,
+emergency contacts) exist so far.
 See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for what is done.
 
 ## Requirements
@@ -12,6 +13,7 @@ Windows, JDK 25 and PostgreSQL 18. If PostgreSQL is not in its default folder, s
 ## Start
 ```powershell
 scripts\db.ps1 start            # private PostgreSQL on port 5433, data in .data\
+scripts\run.ps1 discovery-service   # http://localhost:8761 (run each service in its own terminal)
 scripts\run.ps1 user-service    # http://localhost:8081
 scripts\db.ps1 stop
 ```
