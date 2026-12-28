@@ -12,5 +12,6 @@ scripts
 **/node_modules
 **/dist
 **/.angular
+frontend
 *.md
 *.log
