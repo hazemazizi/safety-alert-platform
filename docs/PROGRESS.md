@@ -105,3 +105,20 @@ Checked:
   config 163, RabbitMQ 102, PostgreSQL 85. **Total 1,573 MiB**, under the 2.5 GB target. No restarts.
 - Running the seed twice adds nothing the second time.
 - `scripts\test.ps1`: 34 tests run, 0 failures.
+
+## Step 7: frontend
+Done:
+- Angular app in `frontend/`: standalone components, signals, lazy pages, guards by role, an interceptor that adds
+  the token and sends you back to the login page when it has expired.
+- Pages: login, register, report an alert, my alerts, emergency contacts (citizen); nearby alerts with a map, refreshed
+  every 10 seconds (responder); dashboard (responder and admin); users with role change (admin).
+- Docker image (Node build, then `nginx:alpine`) that also passes `/api/` on to the gateway, on port 3000.
+- `scripts\test.ps1` now runs the frontend tests too.
+
+Checked:
+- A script drove Chrome through the whole flow, on http://localhost:4200 and on http://localhost:3000: register, report,
+  acknowledge, resolve, dashboard, contacts, role change, sign out. All 19 checks passed on both, with no console errors
+  and no sideways scrolling at 390 px. For the 4200 run the API was the Docker one.
+- The screenshots showed two layout faults (sign-in panel too short, name and email run together); both are fixed.
+- The whole stack with the frontend uses 1,524 MiB; the frontend itself 10 MiB.
+- `scripts\test.ps1`: 44 tests run (34 for the services, 10 for the frontend), 0 failures.
