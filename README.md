@@ -9,27 +9,29 @@ Work in progress: `discovery-service` (Eureka registry), `config-service` (share
 exist so far.
 See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for what is done.
 
-## Requirements
-Windows, JDK 25, PostgreSQL 18 and Docker Desktop (for RabbitMQ). If PostgreSQL is not in its default folder, set `PG_BIN` to its `bin` folder.
-
-## Start
+## Run it with Docker
+Needs Docker with at least 3 GB of memory.
 ```powershell
-scripts\db.ps1 start            # private PostgreSQL on port 5433, data in .data\
-scripts\rabbitmq.ps1 start          # needs Docker Desktop; http://localhost:15672, guest / guest
-scripts\run.ps1 discovery-service   # http://localhost:8761 (run each service in its own terminal)
-scripts\run.ps1 config-service      # http://localhost:8888
-scripts\run.ps1 user-service    # http://localhost:8081
-scripts\run.ps1 alert-service       # http://localhost:8082
-scripts\run.ps1 analytics-service   # http://localhost:8083
-scripts\run.ps1 api-gateway         # http://localhost:8080, the entry point for clients
-scripts\rabbitmq.ps1 stop
-scripts\db.ps1 stop
+copy .env.example .env          # then choose your own passwords in .env
+docker compose up -d --build    # the first build takes a few minutes
+scripts\smoke-test.ps1          # optional: checks the whole flow
+scripts\seed.ps1 -Docker        # optional: demo users and 30 alerts around Tunis
+docker compose down             # add -v to delete the data too
 ```
+The API is on http://localhost:8080, RabbitMQ's page on http://localhost:15672 (guest / guest).
 
-If another program already uses port 8080, set another one for that terminal first:
-`$env:SERVER_PORT = 8090`, then start api-gateway.
-
-To create the first administrator, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before starting user-service.
+## Run it for development
+Needs Windows, JDK 25, PostgreSQL 18 and Docker Desktop (for RabbitMQ). If PostgreSQL is not in its default
+folder, set `PG_BIN` to its `bin` folder.
+```powershell
+copy .env.example .env
+scripts\start-all.ps1           # database, RabbitMQ and all services in the background, output in logs\
+scripts\smoke-test.ps1
+scripts\seed.ps1
+scripts\stop-all.ps1
+```
+To work on one service, run it in its own terminal: `scripts\run.ps1 alert-service`. The two ways of running use
+the same ports, so stop one before starting the other.
 
 ## Test
 ```powershell
