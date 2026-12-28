@@ -50,11 +50,12 @@ public class OutboxPublisher {
     }
 
     private boolean send(OutboxEvent event) {
+        String messageId = event.getMessageId().toString();
         Message message = MessageBuilder.withBody(event.getPayload().getBytes(StandardCharsets.UTF_8))
                 .setContentType(MessageProperties.CONTENT_TYPE_JSON)
-                .setMessageId(event.getId().toString())
+                .setMessageId(messageId)
                 .build();
-        CorrelationData correlation = new CorrelationData(event.getId().toString());
+        CorrelationData correlation = new CorrelationData(messageId);
         try {
             rabbit.send(RabbitConfig.EXCHANGE, event.getRoutingKey(), message, correlation);
             CorrelationData.Confirm confirm =

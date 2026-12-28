@@ -6,6 +6,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.UUID;
 
 /** An event that is saved but may not have reached RabbitMQ yet. */
 @Entity
@@ -15,6 +16,7 @@ class OutboxEvent {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private UUID messageId;
     private String routingKey;
     private String payload;
     private Instant createdAt;
@@ -24,6 +26,7 @@ class OutboxEvent {
     }
 
     OutboxEvent(String routingKey, String payload) {
+        this.messageId = UUID.randomUUID();
         this.routingKey = routingKey;
         this.payload = payload;
         this.createdAt = Instant.now();
@@ -33,8 +36,8 @@ class OutboxEvent {
         this.sentAt = Instant.now();
     }
 
-    Long getId() {
-        return id;
+    UUID getMessageId() {
+        return messageId;
     }
 
     String getRoutingKey() {
