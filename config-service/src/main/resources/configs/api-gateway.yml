@@ -1,6 +1,10 @@
 # Tuning only: the routes and the token check stay in api-gateway's own application.yml.
 spring:
   cloud:
+    loadbalancer:
+      cache:
+        # Follow the registry closely, so that a restarted service is reachable again quickly.
+        ttl: 5s
     gateway:
       server:
         webflux:
