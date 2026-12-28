@@ -1,5 +1,43 @@
 # Progress
 
+## Summary (Dec 28)
+**Done:** all steps of the plan, except the screen recording and seeing the CI run on GitHub. Steps 5 to 8 each have
+their own branch, merged into `main` with a merge commit. No branch was deleted.
+
+**Tests:** 44, all passing: user-service 11, api-gateway 5, alert-service 10, analytics-service 8, frontend 10.
+
+**Memory** with Docker Compose, in MiB (limit per service: 320):
+
+| Service | After starting and a few requests | After 3,200 requests |
+|---|---|---|
+| alert-service | 276 | 294 |
+| analytics-service | 278 | 276 |
+| user-service | 260 | 271 |
+| api-gateway | 195 | 205 |
+| discovery-service | 180 | 179 |
+| config-service | 152 | 163 |
+| RabbitMQ | 91 | 102 |
+| PostgreSQL | 80 | 85 |
+| frontend | 11 | not measured |
+| **Total** (target: under 2,500) | **1,524** | **1,573** without the frontend |
+
+**Left for Hazem**
+1. Push to GitHub. Nothing is pushed yet: the `gh` CLI is not installed and git is not signed in to GitHub. To still get
+   one pull request per step: create the private repo, push `main` as it was before step 5, push the branches, open the
+   pull requests, and push `main` last. GitHub then marks them as merged.
+   ```powershell
+   git remote add origin https://github.com/hazemazizi/safety-alert-platform.git
+   git push origin 804e569:refs/heads/main
+   git push origin feat/step-5-analytics feat/step-6-compose feat/step-7-frontend docs/step-8-polish
+   # open the four pull requests on GitHub, then:
+   git push -u origin main
+   ```
+2. Check that the CI run on GitHub is green. Its commands passed here in Linux containers, but GitHub has not run it.
+3. Record the screen and make the GIF.
+4. `.env` has random passwords; look there to sign in. The Docker data was reset, so run `scripts\seed.ps1 -Docker` after
+   `docker compose up -d`. The development database still has test users ("Smoke") from the checks.
+5. The memory limit for Docker is now 3 GB, in `C:\Users\<you>\.wslconfig`.
+
 ## Step 0: first commit
 Done:
 - Repo-only commit identity, `.gitignore` additions, `.gitattributes` (LF, CRLF for Windows scripts), README stub.
@@ -122,3 +160,19 @@ Checked:
 - The screenshots showed two layout faults (sign-in panel too short, name and email run together); both are fixed.
 - The whole stack with the frontend uses 1,524 MiB; the frontend itself 10 MiB.
 - `scripts\test.ps1`: 44 tests run (34 for the services, 10 for the frontend), 0 failures.
+
+## Step 8: polish
+Done:
+- README: what it does, screenshots, architecture diagram, both ways to run it, API routes, and what is missing.
+- GitHub Actions (`.github/workflows/ci.yml`): one job builds and tests all services, one the frontend, on every push.
+- Screenshots in `docs/screenshots/`, from a new database with only the seeded demo data.
+
+Checked:
+- A fresh clone, following only the README, with Docker: healthy in under 2 minutes with Docker's build cache already
+  filled, seed and smoke test passed.
+- The same clone in development mode with a new database: `start-all.ps1` took 3 minutes with the build, and the browser
+  flow passed all 19 checks on http://localhost:4200.
+- The commands of both CI jobs, run in Linux containers on only the committed files: all 44 tests passed.
+- `scripts\test.ps1`: 44 tests run, 0 failures.
+
+Not checked: the workflow on GitHub itself, because nothing is pushed yet.
