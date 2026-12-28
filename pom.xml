@@ -21,6 +21,7 @@
         <module>config-service</module>
         <module>api-gateway</module>
         <module>alert-service</module>
+        <module>analytics-service</module>
     </modules>
 
     <properties>
