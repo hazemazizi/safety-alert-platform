@@ -21,22 +21,16 @@ their own branch, merged into `main` with a merge commit. No branch was deleted.
 | frontend | 11 | not measured |
 | **Total** (target: under 2,500) | **1,524** | **1,573** without the frontend |
 
+The numbers above are from before step 9.
+
 **Left for Hazem**
-1. Push to GitHub. Nothing is pushed yet: the `gh` CLI is not installed and git is not signed in to GitHub. To still get
-   one pull request per step: create the private repo, push `main` as it was before step 5, push the branches, open the
-   pull requests, and push `main` last. GitHub then marks them as merged.
-   ```powershell
-   git remote add origin https://github.com/hazemazizi/safety-alert-platform.git
-   git push origin 804e569:refs/heads/main
-   git push origin feat/step-5-analytics feat/step-6-compose feat/step-7-frontend docs/step-8-polish
-   # open the four pull requests on GitHub, then:
-   git push -u origin main
-   ```
-2. Check that the CI run on GitHub is green. Its commands passed here in Linux containers, but GitHub has not run it.
-3. Record the screen and make the GIF.
-4. `.env` has random passwords; look there to sign in. The Docker data was reset, so run `scripts\seed.ps1 -Docker` after
-   `docker compose up -d`. The development database still has test users ("Smoke") from the checks.
-5. The memory limit for Docker is now 3 GB, in `C:\Users\<you>\.wslconfig`.
+1. Step 9 (AI triage) is on its own branch, `feat/step-9-ai-triage`. Its last checks are not done yet: see "Not checked"
+   in its entry at the end. Merge its pull request once they are.
+2. Step 10 (duplicate reports) is not started.
+3. Take new screenshots: the ones in the README show the look from before the new palette.
+4. Record the screen and make the GIF.
+5. `.env` has random passwords; look there to sign in. An AI key is optional (`AI_API_KEY` and `AI_MODEL`).
+6. The memory limit for Docker is now 3 GB, in `C:\Users\<you>\.wslconfig`.
 
 ## Step 0: first commit
 Done:
@@ -176,3 +170,32 @@ Checked:
 - `scripts\test.ps1`: 44 tests run, 0 failures.
 
 Not checked: the workflow on GitHub itself, because nothing is pushed yet.
+
+## After step 8: new look and login fix
+Done:
+- `feat/frontend-look`: new palette and light effects. While a choice was pressed, its label covered the button and the
+  browser check could not select it; the button now stays on top.
+- `fix/login-origin`: signing in from http://127.0.0.1:3000 returned 403. nginx no longer passes the Origin header on,
+  because the app and the API share one address. The message on the sign-in page no longer blames the account.
+
+Checked:
+- `scripts\smoke-test.ps1` now signs in through port 3000 from both addresses: it failed before the fix and passes after.
+- The browser flow passed all 19 checks in Docker, also from http://127.0.0.1:3000. `scripts\test.ps1`: 45 tests, 0 failures.
+
+## Step 9: AI triage
+Done:
+- alert-service suggests a type, a severity and key facts from the description: with a language model when a key is set,
+  otherwise with keyword rules in English, French and Arabic. The report page pre-selects the suggestion.
+- The review corrected the rules. They gave wrong facts for words that only look alike (a blocked road counted as someone
+  trapped, "المنار" as a fire) and suggested "Low" for anything they did not understand; that is now "Medium".
+- Also corrected: numbers such as 21620000001 and numbers in Arabic digits are removed too, a report can no longer close
+  its own tag in the prompt, and clearing the description also clears the old suggestion.
+- The phone numbers in `scripts/sample-data.sql` are now ones that nobody can have.
+
+Checked:
+- The 10 triage tests (with a fake AI server that is slow, broken, or stops halfway) and the 15 frontend tests pass.
+
+Not checked, because the PC was needed:
+- `scripts\test.ps1` as a whole, the smoke test, the browser flow, `scripts/sample-data.sql` and the memory of
+  alert-service, all after the corrections.
+- A real call to an AI API: there is no key in `.env` yet.

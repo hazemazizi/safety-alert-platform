@@ -2,6 +2,7 @@ export type Role = 'CITIZEN' | 'RESPONDER' | 'ADMIN';
 export type AlertType = 'FIRE' | 'MEDICAL' | 'ACCIDENT' | 'THREAT' | 'OTHER';
 export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type AlertStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED';
+export type TriageSource = 'AI' | 'RULES';
 
 export interface Point {
   lat: number;
@@ -17,6 +18,9 @@ export interface Alert extends Point {
   createdAt: string;
   acknowledgedAt: string | null;
   resolvedAt: string | null;
+  /** Short facts for responders, from the triage suggestion the citizen used. */
+  keyFacts?: string[];
+  triageSource?: TriageSource | null;
 }
 
 export interface NearbyAlert {
@@ -28,6 +32,18 @@ export interface NewAlert extends Point {
   type: AlertType;
   severity: Severity;
   description: string;
+  keyFacts?: string[];
+  triageSource?: TriageSource;
+  suggestedType?: AlertType;
+  suggestedSeverity?: Severity;
+}
+
+/** A suggestion from the description; the citizen still chooses. */
+export interface Triage {
+  type: AlertType;
+  severity: Severity;
+  facts: string[];
+  source: TriageSource;
 }
 
 export interface User {

@@ -6,6 +6,7 @@ import { Api } from '../core/api';
 import { explain } from '../core/errors';
 import { Alert, NearbyAlert, Point, TUNIS } from '../core/models';
 import { AlertTitle } from '../shared/alert-title';
+import { KeyFacts } from '../shared/key-facts';
 import { currentLocation } from '../shared/location';
 import { AlertMap } from '../shared/map';
 import { every10Seconds } from '../shared/refresh';
@@ -14,7 +15,7 @@ import { StatusTrack } from '../shared/status-track';
 /** Open alerts first, then the ones someone is already working on, closest first in each group. */
 @Component({
   selector: 'app-nearby',
-  imports: [AlertMap, AlertTitle, FormsModule, StatusTrack],
+  imports: [AlertMap, AlertTitle, KeyFacts, FormsModule, StatusTrack],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="split">
@@ -40,6 +41,7 @@ import { StatusTrack } from '../shared/status-track';
                   <app-alert-title [alert]="item.alert" />
                   <span class="distance">{{ item.distanceKm.toFixed(1) }} km</span>
                 </div>
+                <app-key-facts [facts]="item.alert.keyFacts ?? []" />
                 @if (item.alert.description) { <p>{{ item.alert.description }}</p> }
                 <app-status-track [alert]="item.alert" />
                 @if (item.alert.status === 'OPEN') {

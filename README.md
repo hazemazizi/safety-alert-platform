@@ -108,6 +108,7 @@ All routes go through the gateway. Except for register and login they need the h
 | `GET /api/users?page=&size=` | admin | List the users |
 | `PUT /api/users/{id}/role` | admin | Change a role |
 | `POST /api/alerts` | signed in | Report an alert |
+| `POST /api/alerts/triage` | signed in | Suggest a type, severity and key facts from a description |
 | `GET /api/alerts/mine` | signed in | Alerts you reported |
 | `GET /api/alerts/nearby?lat=&lng=&radiusKm=&status=` | responder, admin | Alerts in a circle, closest first |
 | `POST /api/alerts/{id}/acknowledge` | responder, admin | Take an open alert |
@@ -116,6 +117,23 @@ All routes go through the gateway. Except for register and login they need the h
 | `GET /api/analytics/summary` | responder, admin | Counts by status and by type |
 | `GET /api/analytics/trend?days=` | responder, admin | Alerts reported per day |
 | `GET /api/analytics/response-times` | responder, admin | Median and average time to acknowledge and to resolve |
+
+## AI triage
+While a citizen describes the emergency in their own words, alert-service suggests the type and the severity, and pulls
+out a few key facts for responders ("Someone may be trapped", "Floor 3"). Responders see those facts first in the list.
+- **It only suggests.** The citizen sees "Suggested" next to the choices and can change them; a choice made by hand is
+  never replaced. Nothing else in the system acts on the model's answer.
+- **Any OpenAI-compatible API** (Groq, OpenRouter, Gemini and others have a free tier), called with Spring's
+  `RestClient`: no AI library. Set `AI_API_KEY` and `AI_MODEL` in `.env` (see `.env.example`) to turn it on.
+- **Reporting never depends on it.** Without a key, or when the model is slow (over 4 seconds), down, out of quota or
+  answers something invalid, keyword rules in English, French and Arabic (Tunisian words too) answer instead.
+- **Privacy:** phone numbers and email addresses are replaced with `[removed]` before the text leaves the platform, and
+  the form asks people not to type names. The description and the model's answer are never logged.
+- **Prompt injection:** the description is treated as untrusted data. The model is told to ignore instructions in it,
+  and its answer must fit the enums and limits (at most 5 facts of 60 characters), or the rules are used. Facts are
+  shown as plain text.
+- **Quota:** at most 10 suggestions per user per minute.
+- The suggested type and severity are stored with each report, to measure later how often people change them.
 
 ## What I'd add next
 This is a demo, not something to rely on in a real emergency. What is missing, most important first:
@@ -127,6 +145,7 @@ This is a demo, not something to rely on in a real emergency. What is missing, m
 - **Checking who resolves.** Any responder can resolve any acknowledged alert, not only the one who took it.
 - **Browser tests in CI.** The full flow in the browser was checked with a script, but that is not part of the repo.
 - **Tracing across services**, to follow one request through the gateway, the services and RabbitMQ.
+- **Measuring the triage**: how often people change the suggested type or severity, shown on the dashboard.
 
 How it was built, step by step: [docs/PLAN.md](docs/PLAN.md). What was checked, with measurements:
 [docs/PROGRESS.md](docs/PROGRESS.md).

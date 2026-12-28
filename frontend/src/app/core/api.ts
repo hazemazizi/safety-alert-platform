@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  Alert, AlertStatus, Contact, DailyCount, NearbyAlert, NewAlert, Page, Point, ResponseTimes, Role, Summary, User,
+  Alert, AlertStatus, Contact, DailyCount, NearbyAlert, NewAlert, Page, Point, ResponseTimes, Role, Summary, Triage, User,
 } from './models';
 
 /** Every call to the gateway, except signing in (see Auth). */
@@ -11,6 +11,10 @@ export class Api {
 
   report(alert: NewAlert) {
     return this.http.post<Alert>('/api/alerts', alert);
+  }
+
+  triage(description: string) {
+    return this.http.post<Triage>('/api/alerts/triage', { description });
   }
 
   myAlerts() {

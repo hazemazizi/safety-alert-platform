@@ -1,5 +1,6 @@
 package com.safetyalert.alerts.alert;
 
+import com.safetyalert.alerts.triage.TriageSource;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -8,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -31,6 +33,14 @@ public class Alert {
     private Instant createdAt;
     private Instant acknowledgedAt;
     private Instant resolvedAt;
+    /** One fact per line. */
+    private String keyFacts;
+    @Enumerated(EnumType.STRING)
+    private TriageSource triageSource;
+    @Enumerated(EnumType.STRING)
+    private AlertType suggestedType;
+    @Enumerated(EnumType.STRING)
+    private Severity suggestedSeverity;
 
     protected Alert() {
     }
@@ -45,6 +55,15 @@ public class Alert {
         this.reporterId = reporterId;
         this.status = AlertStatus.OPEN;
         this.createdAt = Instant.now();
+    }
+
+    /** What the triage suggested while the citizen wrote the report; the facts must already be checked. */
+    public void recordTriage(TriageSource source, AlertType suggestedType, Severity suggestedSeverity,
+                             List<String> facts) {
+        this.triageSource = source;
+        this.suggestedType = suggestedType;
+        this.suggestedSeverity = suggestedSeverity;
+        this.keyFacts = facts == null || facts.isEmpty() ? null : String.join("\n", facts);
     }
 
     void acknowledge(UUID responderId) {
@@ -104,5 +123,21 @@ public class Alert {
 
     public Instant getResolvedAt() {
         return resolvedAt;
+    }
+
+    public List<String> getKeyFacts() {
+        return keyFacts == null ? List.of() : List.of(keyFacts.split("\n"));
+    }
+
+    public TriageSource getTriageSource() {
+        return triageSource;
+    }
+
+    public AlertType getSuggestedType() {
+        return suggestedType;
+    }
+
+    public Severity getSuggestedSeverity() {
+        return suggestedSeverity;
     }
 }

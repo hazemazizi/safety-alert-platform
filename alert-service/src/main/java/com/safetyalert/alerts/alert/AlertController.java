@@ -1,11 +1,15 @@
 package com.safetyalert.alerts.alert;
 
+import com.safetyalert.alerts.triage.TriageResult;
+import com.safetyalert.alerts.triage.TriageSource;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
@@ -33,17 +37,25 @@ class AlertController {
             @NotNull Severity severity,
             @Size(max = 1000) String description,
             @NotNull @DecimalMin("-90") @DecimalMax("90") Double lat,
-            @NotNull @DecimalMin("-180") @DecimalMax("180") Double lng) {
+            @NotNull @DecimalMin("-180") @DecimalMax("180") Double lng,
+            // Optional: what the triage suggested, sent back by the report form.
+            @Size(max = TriageResult.MAX_FACTS)
+            List<@NotBlank @Size(max = TriageResult.MAX_FACT_LENGTH) @Pattern(regexp = "[^\\r\\n]*") String> keyFacts,
+            TriageSource triageSource,
+            AlertType suggestedType,
+            Severity suggestedSeverity) {
     }
 
     record AlertResponse(UUID id, AlertType type, Severity severity, String description, double lat, double lng,
                          UUID reporterId, UUID responderId, AlertStatus status, Instant createdAt,
-                         Instant acknowledgedAt, Instant resolvedAt) {
+                         Instant acknowledgedAt, Instant resolvedAt, List<String> keyFacts,
+                         TriageSource triageSource) {
 
         static AlertResponse from(Alert alert) {
             return new AlertResponse(alert.getId(), alert.getType(), alert.getSeverity(), alert.getDescription(),
                     alert.getLatitude(), alert.getLongitude(), alert.getReporterId(), alert.getResponderId(),
-                    alert.getStatus(), alert.getCreatedAt(), alert.getAcknowledgedAt(), alert.getResolvedAt());
+                    alert.getStatus(), alert.getCreatedAt(), alert.getAcknowledgedAt(), alert.getResolvedAt(),
+                    alert.getKeyFacts(), alert.getTriageSource());
         }
     }
 
@@ -62,8 +74,13 @@ class AlertController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     AlertResponse report(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReportRequest request) {
-        return AlertResponse.from(alerts.report(new Alert(request.type(), request.severity(),
-                request.description(), request.lat(), request.lng(), userId(jwt))));
+        Alert alert = new Alert(request.type(), request.severity(), request.description(), request.lat(),
+                request.lng(), userId(jwt));
+        if (request.triageSource() != null) {
+            alert.recordTriage(request.triageSource(), request.suggestedType(), request.suggestedSeverity(),
+                    request.keyFacts() == null ? List.of() : request.keyFacts().stream().map(String::strip).toList());
+        }
+        return AlertResponse.from(alerts.report(alert));
     }
 
     @GetMapping("/mine")
