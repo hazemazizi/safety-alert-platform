@@ -11,7 +11,7 @@ if (-not ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\release") -and
 }
 
 # Every Java service gets the same small memory limits.
-$JavaOptions = '-Xmx160m', '-Xss512k', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1'
+$JavaOptions = '-Xmx96m', '-Xss512k', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1'
 
 # Values in .env never replace a variable that is already set.
 if (Test-Path "$Root\.env") {
