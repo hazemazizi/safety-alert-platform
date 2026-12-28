@@ -71,3 +71,19 @@ Checked, through the gateway on port 8080:
 Open point for Step 6:
 - alert-service uses 323 MB, which is above the planned 320 MB Docker limit per service. Step 6 must either reduce
   the memory use or raise the limit. The WSL memory cap (`.wslconfig`, 2 GB for now) goes up to 3 GB at Step 6.
+
+## Step 5: analytics-service
+Done:
+- alert-service: each event now has a random UUID as its message id, so ids stay unique even if `alert_db` is
+  recreated.
+- New `analytics-service` module (port 8083, database `analytics_db`). It stores each event of
+  `analytics.alert-events` once: the message id is the primary key, and an id that is already stored is skipped.
+- A message that still fails after 3 retries goes to the queue `analytics.alert-events.dlq`.
+- `summary`, `trend` (days start at midnight in Tunis, empty days included) and `response-times` are SQL queries.
+
+Checked, through the gateway on port 8080, with the real RabbitMQ:
+- After the step 4 flow: summary shows 1 resolved fire, today's trend shows 1, response times are above zero. A
+  citizen gets 403.
+- The same message sent again was skipped. A broken message ended up in the dead-letter queue.
+- Private memory at idle: analytics-service 316 MB.
+- `scripts\test.ps1`: 34 tests run (11 user-service, 5 gateway, 10 alert-service, 8 analytics-service), 0 failures.

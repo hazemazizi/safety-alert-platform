@@ -1,0 +1,52 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: analytics-service
+  config:
+    # Optional: the service still starts when the config server is not running.
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  datasource:
+    url: ${ANALYTICS_DB_URL:jdbc:postgresql://localhost:5433/analytics_db}
+    username: ${ANALYTICS_DB_USERNAME:analytics_service}
+    password: ${ANALYTICS_DB_PASSWORD:analytics_service}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        # Try again after 1, 2 and 4 seconds, then reject the message, which sends it to the dead-letter queue.
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 1s
+          multiplier: 2
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+          issuer-uri: safety-alert-platform
+          # The "role" claim, for example RESPONDER, becomes ROLE_RESPONDER.
+          authorities-claim-name: role
+          authority-prefix: ROLE_
+
+eureka:
+  instance:
+    # Kept here, not in the config server: without it the service registers under this computer's
+    # network name, which the gateway may not be able to resolve.
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+
+app:
+  # Decides where one day ends and the next begins in the trend.
+  time-zone: ${APP_TIME_ZONE:Africa/Tunis}

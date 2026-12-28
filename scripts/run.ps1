@@ -1,6 +1,6 @@
 # Builds and runs one service with a small memory limit.
 # Usage: scripts\run.ps1 user-service
-param([Parameter(Mandatory)][ValidateSet('user-service', 'discovery-service', 'config-service', 'api-gateway', 'alert-service')][string]$Service)
+param([Parameter(Mandatory)][ValidateSet('user-service', 'discovery-service', 'config-service', 'api-gateway', 'alert-service', 'analytics-service')][string]$Service)
 . "$PSScriptRoot\env.ps1"
 Push-Location $Root
 try {
