@@ -1,7 +1,7 @@
 # Progress
 
 ## Summary (Dec 28)
-**Done:** all steps of the plan, except the screen recording and seeing the CI run on GitHub. Steps 5 to 8 each have
+**Done:** steps 0 to 8 of the plan, except the screen recording. Everything is on GitHub, in a private repo. Steps 5 to 8 each have
 their own branch, merged into `main` with a merge commit. No branch was deleted.
 
 **Tests:** 44, all passing: user-service 11, api-gateway 5, alert-service 10, analytics-service 8, frontend 10.
@@ -169,7 +169,7 @@ Checked:
 - The commands of both CI jobs, run in Linux containers on only the committed files: all 44 tests passed.
 - `scripts\test.ps1`: 44 tests run, 0 failures.
 
-Not checked: the workflow on GitHub itself, because nothing is pushed yet.
+The workflow on GitHub was green on its first run on `main`, after the push on Dec 28.
 
 ## After step 8: new look and login fix
 Done:
