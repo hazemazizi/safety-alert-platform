@@ -12,9 +12,9 @@ export interface Bar {
   value: number;
 }
 
-const INK = '#46606d';
-const GRID = '#dfe8ec';
-const BLUE = '#0f5ca8';
+const INK = '#4a5d6b';
+const GRID = '#e3e9ec';
+const NIGHT = '#0f2536';
 
 /** One series of bars. The same numbers are in a table below it, for screen readers and exact values. */
 @Component({
@@ -74,7 +74,7 @@ export class BarChart implements OnDestroy {
         datasets: [{
           label: 'Alerts',
           data: this.bars().map((bar) => bar.value),
-          backgroundColor: BLUE,
+          backgroundColor: NIGHT,
           borderRadius: 4,
           maxBarThickness: 22,
         }],

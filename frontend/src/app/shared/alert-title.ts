@@ -7,7 +7,7 @@ import { Alert, label } from '../core/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2>{{ label(alert().type) }}</h2>
-    <span class="severity" [attr.data-severity]="alert().severity">{{ label(alert().severity) }}</span>
+    <span class="severity" [attr.data-severity]="alert().severity" [attr.data-status]="alert().status">{{ label(alert().severity) }}</span>
   `,
 })
 export class AlertTitle {

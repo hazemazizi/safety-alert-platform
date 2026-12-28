@@ -14,6 +14,11 @@ import { explain } from '../core/errors';
       <div class="door-side">
         <p class="brand">SafetyAlert</p>
         <p>Report an emergency where you are. The responders closest to you see it on their map.</p>
+        <ol class="track" aria-label="What happens to an alert">
+          <li class="done"><strong>Reported</strong><span>You share where you are</span></li>
+          <li class="done"><strong>Acknowledged</strong><span>A responder nearby takes it</span></li>
+          <li><strong>Resolved</strong><span>Help has arrived</span></li>
+        </ol>
       </div>
       <form (ngSubmit)="submit()">
         <h1>Sign in</h1>
