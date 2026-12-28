@@ -1,0 +1,180 @@
+# The whole platform: docker compose up -d --build
+# Settings come from .env (copy .env.example). Only the ports below are published, for this computer only.
+name: safetyalert
+
+x-service: &service
+  restart: unless-stopped
+  mem_limit: 320m
+
+x-java: &java
+  # The same limits as scripts\env.ps1.
+  JAVA_TOOL_OPTIONS: -Xmx96m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+  CONFIG_SERVER_URL: http://config-service:8888
+  EUREKA_URL: http://discovery-service:8761/eureka
+  JWK_SET_URI: http://user-service:8081/.well-known/jwks.json
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-guest}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+
+x-healthcheck: &healthcheck
+  interval: 15s
+  timeout: 10s
+  retries: 5
+  start_period: 180s
+  start_interval: 3s
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    mem_limit: 192m
+    command: postgres -c shared_buffers=32MB -c max_connections=40
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      SERVICE_DB_PASSWORD: ${SERVICE_DB_PASSWORD:-service}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./docker/create-databases.sh:/docker-entrypoint-initdb.d/create-databases.sh:ro
+    healthcheck:
+      <<: *healthcheck
+      # Over the network, because the server that runs the script above only listens locally.
+      test: pg_isready -h 127.0.0.1 -U postgres
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    ports:
+      - 127.0.0.1:15672:15672
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      <<: *healthcheck
+      test: wget -q --spider http://127.0.0.1:15672
+
+  discovery-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: discovery-service
+    environment: *java
+    healthcheck:
+      <<: *healthcheck
+      test: wget -q --spider http://127.0.0.1:8761/actuator/health
+
+  config-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: config-service
+    environment:
+      <<: *java
+      EUREKA_INSTANCE_HOSTNAME: config-service
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: wget -q --spider http://127.0.0.1:8888/actuator/health
+
+  user-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: user-service
+    environment:
+      <<: *java
+      EUREKA_INSTANCE_HOSTNAME: user-service
+      USER_DB_URL: jdbc:postgresql://postgres:5432/user_db
+      USER_DB_PASSWORD: ${SERVICE_DB_PASSWORD:-service}
+      JWT_PRIVATE_KEY_PATH: /data/jwt-private.pem
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - user-service-data:/data
+    depends_on:
+      config-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: wget -q --spider http://127.0.0.1:8081/actuator/health
+
+  alert-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: alert-service
+    environment:
+      <<: *java
+      EUREKA_INSTANCE_HOSTNAME: alert-service
+      ALERT_DB_URL: jdbc:postgresql://postgres:5432/alert_db
+      ALERT_DB_PASSWORD: ${SERVICE_DB_PASSWORD:-service}
+    depends_on:
+      config-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: wget -q --spider http://127.0.0.1:8082/actuator/health
+
+  analytics-service:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: analytics-service
+    environment:
+      <<: *java
+      EUREKA_INSTANCE_HOSTNAME: analytics-service
+      ANALYTICS_DB_URL: jdbc:postgresql://postgres:5432/analytics_db
+      ANALYTICS_DB_PASSWORD: ${SERVICE_DB_PASSWORD:-service}
+    depends_on:
+      config-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: wget -q --spider http://127.0.0.1:8083/actuator/health
+
+  api-gateway:
+    <<: *service
+    build:
+      context: .
+      args:
+        SERVICE: api-gateway
+    environment:
+      <<: *java
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+    ports:
+      - 127.0.0.1:8080:8080
+    depends_on:
+      user-service:
+        condition: service_healthy
+      alert-service:
+        condition: service_healthy
+      analytics-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck
+      test: wget -q --spider http://127.0.0.1:8080/actuator/health
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  user-service-data:
