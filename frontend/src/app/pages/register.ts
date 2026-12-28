@@ -15,6 +15,11 @@ import { explain } from '../core/errors';
         <p class="brand">SafetyAlert</p>
         <p>With an account you can report emergencies, follow what happens to them, and keep the people to call
           in one place.</p>
+        <ol class="track" aria-label="What happens to an alert">
+          <li class="done"><strong>Reported</strong><span>You share where you are</span></li>
+          <li class="done"><strong>Acknowledged</strong><span>A responder nearby takes it</span></li>
+          <li><strong>Resolved</strong><span>Help has arrived</span></li>
+        </ol>
       </div>
       <form #form="ngForm" (ngSubmit)="submit()">
         <h1>Create an account</h1>
