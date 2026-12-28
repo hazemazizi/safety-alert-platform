@@ -208,3 +208,87 @@ errors; usable at 390 px wide.
 **Commit:** `docs: readme, ci, screenshots`
 
 Hazem decides when to create the GitHub repo and push.
+
+---
+
+## Step 9: AI triage
+**Model:** Opus, high effort.
+
+The citizen describes the emergency in their own words. A language model suggests the type and severity, and
+pulls out a few key facts for responders ("1 person trapped", "3rd floor", "smoke"). **The AI only suggests:** the
+citizen confirms or changes the type and severity before sending, and nothing else in the system acts on its output.
+Reporting must work exactly as before when the AI is slow, down, out of quota or not set up.
+
+Backend, in alert-service (no new service: another Java container costs about 320 MB):
+- New package `triage`. `POST /api/alerts/triage` (any signed-in user), body `{ description }` (10 to 1000
+  characters), answers `{ type, severity, facts, source }`. `facts` is at most 5 short strings (60 characters each),
+  `source` is `AI` or `RULES`.
+- `LlmTriage`: calls any **OpenAI-compatible** chat completions API (Groq, OpenRouter and Gemini all offer one with a
+  free tier) using Spring's `RestClient`. No Spring AI and no new library. Settings from environment variables:
+  `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, with `app.triage.timeout: 4s`. Temperature 0 and a JSON response.
+  No key set means AI off. Never sign up for an API or put a key in the repo: Hazem adds his key to `.env`.
+- `RuleTriage`: the fallback, and what the tests use. Keywords in English, French and Arabic (Tunisian words too,
+  for example "حريق", "نار", "دخان", "كسيدة", "ضربوه", "feu", "fumée", "malaise", "accident", "inconscient").
+  Words such as trapped, unconscious, not breathing, blood, child, "coincé", "ne respire pas" raise the severity.
+- `TriageService`: uses `LlmTriage` when it is set up, and falls back to `RuleTriage` on a timeout, an error, or an
+  answer that isn't valid (unknown type or severity, bad JSON, too many or too long facts).
+- **Privacy:** before the text goes to the API, replace phone numbers (Tunisian 8-digit numbers, with or without
+  +216) and email addresses with `[removed]`. Never log the description or the model's answer, only the source
+  and how long it took.
+- **Prompt injection:** the description is untrusted text. The system prompt says to treat it as data only.
+  The answer is checked against the enums and limits above, and facts are stored and shown as plain text, never HTML.
+- **Rate limit:** at most 10 triage requests per user per minute (in memory), then 429. This protects the free quota.
+- Migration `V4`: nullable columns on `alerts`: `key_facts` (text, one fact per line), `triage_source`,
+  `suggested_type`, `suggested_severity`. `POST /api/alerts` takes these as optional fields, checks them the same way,
+  and returns them. The suggested values are kept to see later how often people change the AI's suggestion.
+- `docker-compose.yml` passes `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` to alert-service. `.env.example` lists them,
+  empty, with a one-line comment (pick a current free model from the provider's model list; don't hard-code one in
+  Java). The gateway route `/api/alerts/**` already covers the new endpoint.
+
+Frontend:
+- Report page: when the citizen stops typing for 800 ms and the description has at least 15 characters, call
+  triage. Pre-select the suggested type and severity **only if the citizen hasn't picked them by hand**, and mark them
+  "Suggested". Never send the report automatically. While it waits, show nothing blocking; on an error, show nothing.
+- Under the description field, one line: "We check your description automatically to suggest a type and severity.
+  Don't include names or phone numbers."
+- Nearby alerts and My alerts: show the key facts under the alert title when there are any.
+
+Tests (backend): rules in the three languages; fallback on a timeout, an error, bad JSON and an unknown enum (use a
+small fake HTTP server from the JDK, `com.sun.net.httpserver`, not the real API); phone numbers and emails removed
+before sending; 401 without a token, 400 for an empty description, 429 after 10 requests; a report stores the key
+facts and rejects 6 facts. Frontend: a suggestion pre-selects the type, but doesn't replace one picked by hand.
+
+Also: add key facts to the open alerts in `scripts/sample-data.sql`, a README section ("AI triage": what it does,
+the fallback, privacy, prompt-injection guard), and a line in "what I'd add next" (measure how often people change
+the suggestion, on the dashboard).
+
+**Check:** with no key, triage answers with `source: RULES` and the report flow works as before; with
+`AI_BASE_URL=http://127.0.0.1:9` (nothing listening) triage still answers within 5 seconds with `RULES`; if Hazem has
+put a key in `.env`, one real call answers with `source: AI` (otherwise write in `docs/PROGRESS.md` that this was not
+checked); the smoke test passes; alert-service stays under its 320 MB limit in Docker; `scripts\test.ps1` passes.
+**Branch:** `feat/step-9-ai-triage`. **Commit:** `feat(alerts): ai triage with keyword fallback`
+
+## Step 10: duplicate reports
+**Model:** Sonnet, medium effort (Opus, high effort if the status changes get tangled).
+
+When several people report the same fire, responders should see one incident with "5 reports", not five alerts.
+No AI API here: location, time and type are enough.
+
+- Migration `V5`: nullable `incident_id` on `alerts` (the id of the first report of the same incident), indexed.
+- When an alert is reported, look for an OPEN or ACKNOWLEDGED alert with the same type, within 300 m and created in the
+  last 30 minutes, that is not itself a duplicate. If there are several, take the nearest. If one is found, set
+  `incident_id` to it. Put the distance and the time window in `application.yml` (`app.duplicates`).
+- The report response says whether it joined an incident, and the citizen sees: "Others have already reported this.
+  Responders know about it." If that incident is already acknowledged, the new report starts acknowledged too.
+- Nearby list and map: one entry and one pin per incident, with "N reports"; the reports open below it (descriptions
+  and key facts of each).
+- Acknowledge and resolve on the first report apply to all its reports in the same transaction, with one event each,
+  so My alerts and the analytics stay right. Acknowledge or resolve on a duplicate returns 409 and names the incident.
+- `POST /api/alerts/{id}/separate` (RESPONDER, ADMIN): "Not the same incident" removes a report from its incident.
+- Tests: joins within 300 m and 30 minutes; doesn't join a different type, too far, too old or a resolved one; the
+  nearest wins; acknowledge and resolve reach every report and send one event each; separate works; 409 on a duplicate.
+
+**Check:** report the same fire three times from points 100 m apart with three citizens: the responder sees one
+incident with 3 reports, acknowledges it, and all three citizens see "Acknowledged"; the dashboard counts 3 alerts;
+the smoke test and `scripts\test.ps1` pass.
+**Branch:** `feat/step-10-duplicates`. **Commit:** `feat(alerts): group duplicate reports into one incident`
