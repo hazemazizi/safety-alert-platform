@@ -18,3 +18,5 @@ eureka:
   server:
     # On one development computer, drop stopped services instead of keeping them "just in case".
     enable-self-preservation: false
+    # Tell clients about new services after 5 seconds instead of 30.
+    response-cache-update-interval-ms: 5000

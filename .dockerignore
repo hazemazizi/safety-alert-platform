@@ -1,0 +1,16 @@
+# Only the sources go into the build. .data holds the development database and the private key.
+.git
+.github
+.data
+.env
+.idea
+.vscode
+docs
+logs
+scripts
+**/target
+**/node_modules
+**/dist
+**/.angular
+*.md
+*.log

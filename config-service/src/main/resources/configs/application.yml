@@ -9,6 +9,8 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    # Notice services that start or stop after 5 seconds instead of 30.
+    registry-fetch-interval-seconds: 5
 
 management:
   endpoints:

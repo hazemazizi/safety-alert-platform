@@ -87,3 +87,21 @@ Checked, through the gateway on port 8080, with the real RabbitMQ:
 - The same message sent again was skipped. A broken message ended up in the dead-letter queue.
 - Private memory at idle: analytics-service 316 MB.
 - `scripts\test.ps1`: 34 tests run (11 user-service, 5 gateway, 10 alert-service, 8 analytics-service), 0 failures.
+
+## Step 6: run everything, Docker Compose
+Done:
+- `start-all.ps1` and `stop-all.ps1` for development, `smoke-test.ps1`, and `seed.ps1` (demo users, 30 alerts).
+  Passwords come from `.env`, which is not committed (`.env.example` shows what it needs).
+- `docker-compose.yml` with one shared `Dockerfile`: Maven builds all modules once, then each image takes its own.
+- Services notice started and stopped services within about 5 seconds instead of 30 or more.
+- Memory: the heap limit is now 96 MB instead of the planned 160 MB. alert-service used only about 52 MB of its
+  heap, but the heap could grow until the container passed 320 MB. The 320 MB limit per service stays.
+- The WSL memory cap (`.wslconfig`) went from 2 GB to 3 GB. With 2 GB the stack ran, but about 700 MB was swapped.
+
+Checked:
+- Docker Compose from a clean state (`down -v`, then `up -d`): all healthy after 74 seconds, smoke test passed.
+- `start-all.ps1`: all healthy after about 2 minutes with the build, smoke test passed.
+- `docker stats` after 3,200 requests, in MiB: alert 294, analytics 276, user 271, gateway 205, discovery 179,
+  config 163, RabbitMQ 102, PostgreSQL 85. **Total 1,573 MiB**, under the 2.5 GB target. No restarts.
+- Running the seed twice adds nothing the second time.
+- `scripts\test.ps1`: 34 tests run, 0 failures.

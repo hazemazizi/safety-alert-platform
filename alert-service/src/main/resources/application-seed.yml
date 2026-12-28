@@ -1,0 +1,11 @@
+# Runs next to the normal service for a few seconds: any free port, not in Eureka, and sends no events itself.
+server:
+  port: 0
+
+eureka:
+  client:
+    enabled: false
+
+app:
+  outbox:
+    interval: 1h
