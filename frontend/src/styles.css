@@ -279,3 +279,17 @@ summary { color: var(--blue); cursor: pointer; padding: 0.4rem 0; }
   .figures div:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .boards { grid-template-columns: 1fr; }
 }
+
+/* AI triage: suggested choices and key facts */
+.suggested {
+  margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 4px;
+  font-size: 0.8rem; font-weight: 700; color: var(--ink); background: var(--ground); border: 1px dashed var(--ink-soft);
+  animation: arrive 200ms ease-out;
+}
+.facts { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.25rem 0 0.5rem; padding: 0; list-style: none; }
+.facts li {
+  padding: 0.15rem 0.55rem; border-radius: 4px; font-size: 0.88rem; font-weight: 700;
+  color: var(--night); background: var(--ground); border: 1px solid var(--line);
+}
+form .facts { animation: arrive 200ms ease-out; }
+.hint.facts-caption { margin: 0; }

@@ -39,6 +39,14 @@ eureka:
     hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
 
 app:
+  triage:
+    # Any OpenAI-compatible API. Without a key and a model, the keyword rules answer instead.
+    base-url: ${AI_BASE_URL:https://api.groq.com/openai/v1}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:}
+    # Longest wait for the model before the rules answer.
+    timeout: 4s
+    per-user-per-minute: 10
   outbox:
     # How often waiting events are sent, or tried again.
     interval: 1s

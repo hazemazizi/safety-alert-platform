@@ -244,6 +244,65 @@ class AlertServiceTests {
         }
     }
 
+    @Test
+    void suggestsATypeAndSeverityWithTheRulesWhenNoAiIsSetUp() {
+        String citizen = newUser("CITIZEN");
+        MvcTestResult result = call(HttpMethod.POST, "/api/alerts/triage", citizen,
+                """
+                {"description": "Smoke coming out of the 3rd floor, an old lady is trapped inside"}""");
+        assertThat(result).hasStatusOk();
+        assertThat(this.<String>read(result, "$.type")).isEqualTo("FIRE");
+        assertThat(this.<String>read(result, "$.severity")).isEqualTo("CRITICAL");
+        assertThat(this.<String>read(result, "$.source")).isEqualTo("RULES");
+        assertThat(this.<List<String>>read(result, "$.facts")).contains("Someone may be trapped");
+
+        assertThat(call(HttpMethod.POST, "/api/alerts/triage", null,
+                "{\"description\": \"There is a fire here\"}")).hasStatus(401);
+        assertThat(call(HttpMethod.POST, "/api/alerts/triage", citizen, "{\"description\": \" \"}"))
+                .hasStatus(400);
+        assertThat(call(HttpMethod.POST, "/api/alerts/triage", citizen, "{\"description\": \"fire\"}"))
+                .hasStatus(400);
+    }
+
+    @Test
+    void limitsSuggestionsToTenAMinutePerUser() {
+        String citizen = newUser("CITIZEN");
+        String body = "{\"description\": \"There is a fire in the kitchen\"}";
+        for (int i = 0; i < 10; i++) {
+            assertThat(call(HttpMethod.POST, "/api/alerts/triage", citizen, body)).hasStatusOk();
+        }
+        assertThat(call(HttpMethod.POST, "/api/alerts/triage", citizen, body)).hasStatus(429);
+        assertThat(call(HttpMethod.POST, "/api/alerts/triage", newUser("CITIZEN"), body)).hasStatusOk();
+    }
+
+    @Test
+    void storesTheKeyFactsOfTheSuggestionWithTheReport() {
+        String citizen = newUser("CITIZEN");
+        MvcTestResult reported = call(HttpMethod.POST, "/api/alerts", citizen,
+                """
+                {"type": "FIRE", "severity": "CRITICAL", "description": "Smoke, old lady trapped",
+                 "lat": 10, "lng": 10, "triageSource": "RULES", "suggestedType": "FIRE",
+                 "suggestedSeverity": "HIGH", "keyFacts": ["Someone may be trapped", "Elderly person"]}""");
+        assertThat(reported).hasStatus(201);
+        assertThat(this.<List<String>>read(reported, "$.keyFacts"))
+                .containsExactly("Someone may be trapped", "Elderly person");
+        assertThat(this.<String>read(reported, "$.triageSource")).isEqualTo("RULES");
+
+        MvcTestResult mine = call(HttpMethod.GET, "/api/alerts/mine", citizen, null);
+        assertThat(this.<List<String>>read(mine, "$[0].keyFacts"))
+                .containsExactly("Someone may be trapped", "Elderly person");
+        assertThat(this.<List<String>>read(report(citizen, 10, 10), "$.keyFacts")).isEmpty();
+
+        assertThat(call(HttpMethod.POST, "/api/alerts", citizen,
+                """
+                {"type": "FIRE", "severity": "HIGH", "lat": 10, "lng": 10, "triageSource": "AI",
+                 "keyFacts": ["a", "b", "c", "d", "e", "f"]}""")).hasStatus(400);
+        assertThat(call(HttpMethod.POST, "/api/alerts", citizen,
+                """
+                {"type": "FIRE", "severity": "HIGH", "lat": 10, "lng": 10, "triageSource": "AI",
+                 "keyFacts": ["line one\\nline two"]}""")).hasStatus(400);
+    }
+
     private record Sent(String routingKey, String messageId, String json) {
     }
 

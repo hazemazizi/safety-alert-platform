@@ -5,12 +5,13 @@ import { Api } from '../core/api';
 import { explain } from '../core/errors';
 import { Alert } from '../core/models';
 import { AlertTitle } from '../shared/alert-title';
+import { KeyFacts } from '../shared/key-facts';
 import { every10Seconds } from '../shared/refresh';
 import { StatusTrack } from '../shared/status-track';
 
 @Component({
   selector: 'app-my-alerts',
-  imports: [AlertTitle, RouterLink, StatusTrack],
+  imports: [AlertTitle, KeyFacts, RouterLink, StatusTrack],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -24,6 +25,7 @@ import { StatusTrack } from '../shared/status-track';
           @for (alert of alerts; track alert.id) {
             <li>
               <div class="title"><app-alert-title [alert]="alert" /></div>
+              <app-key-facts [facts]="alert.keyFacts ?? []" />
               @if (alert.description) { <p>{{ alert.description }}</p> }
               <app-status-track [alert]="alert" />
             </li>
