@@ -9,3 +9,5 @@ target/
 *.pem
 node_modules/
 dist/
+logs/
+REVIEW-NOTES.md
