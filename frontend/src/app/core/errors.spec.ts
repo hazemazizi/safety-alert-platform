@@ -12,6 +12,12 @@ describe('explain', () => {
     expect(explain(error)).toBe('Email is already registered.');
   });
 
+  it('does not blame the account when signing in is refused', () => {
+    const refused = (url: string) => explain(new HttpErrorResponse({ status: 403, url }));
+    expect(refused('/api/auth/login')).toContain('does not accept requests from this address');
+    expect(refused('/api/users')).toBe('Your account is not allowed to do this.');
+  });
+
   it('says when the server cannot be reached', () => {
     expect(explain(new HttpErrorResponse({ status: 503 }))).toContain('The server is not answering');
   });

@@ -39,5 +39,17 @@ Assert-Equal 'analytics counts one more alert' ($before.total + 1) $after.total
 Assert-Equal 'analytics counts one more resolved alert' ($before.byStatus.RESOLVED + 1) $after.byStatus.RESOLVED
 Assert-Equal 'citizen cannot see analytics' 403 (Invoke-Api GET '/api/analytics/summary' $citizen).Status
 
+# With Docker the app runs behind nginx: signing in must work from every address of this PC.
+if (Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue) {
+    foreach ($address in 'http://localhost:3000', 'http://127.0.0.1:3000') {
+        $login = @{ email = $citizenEmail; password = $password } | ConvertTo-Json
+        $status = try {
+            (Invoke-WebRequest "$address/api/auth/login" -Method POST -Body $login -ContentType 'application/json' `
+                -Headers @{ Origin = $address } -UseBasicParsing -TimeoutSec 20).StatusCode
+        } catch { [int]$_.Exception.Response.StatusCode }
+        Assert-Equal "sign in from $address" 200 $status
+    }
+}
+
 if ($script:failures) { "$($script:failures) checks failed."; exit 1 }
 'Smoke test passed.'

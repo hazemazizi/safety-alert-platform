@@ -17,6 +17,9 @@ export function explain(error: unknown): string {
   if (fields) {
     return Object.entries(fields).map(([field, problem]) => `${FIELDS[field] ?? field} ${problem}.`).join(' ');
   }
+  if (error.status === 403 && error.url?.includes('/api/auth/')) {
+    return 'The server does not accept requests from this address. Open the app from its usual address and try again.';
+  }
   if (error.status === 403) {
     return 'Your account is not allowed to do this.';
   }
